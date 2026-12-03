@@ -2,7 +2,7 @@
 using Gaia.Services;
 using Neotoma.Contract.Models;
 using Neotoma.Helpers;
-using Nestor.Db.LiteDb.Helpers;
+using Nestor.Db.Helpers;
 using Zeus.Services;
 
 namespace Neotoma.Services;
@@ -43,10 +43,11 @@ public sealed class CheckHashBackgroundService : BackgroundService
                 var database = _factory.Create(id);
 
                 await database.ExecuteAsync(
-                    db =>
+                    async command =>
                     {
-                        var collection = db.GetFileObjectEntityCollection();
-                        var documents = collection.FindAll().ToArray();
+                        var documents = await command
+                            .ReadFileObjectsAsync(FileObjectsExt.SelectQuery, ct)
+                            .ToArrayAsync();
 
                         if (documents.Length == 0)
                         {
@@ -55,31 +56,15 @@ public sealed class CheckHashBackgroundService : BackgroundService
 
                         foreach (var document in documents)
                         {
-                            if (
-                                document.TryGetValue(
-                                    nameof(FileObjectEntity.Hash),
-                                    out var hashValue
-                                ) && (!hashValue.IsNull || !hashValue.AsString.IsNullOrWhiteSpace())
-                            )
-                            {
-                                continue;
-                            }
+                            var hash = _hashService.ComputeHash(document.Data);
+                            document.Hash = hash;
 
-                            var documentId = document["_id"].AsGuid;
-                            var data = document[nameof(FileObjectEntity.Data)].ToByteArray();
-                            var hash = _hashService.ComputeHash(data);
+                            await command.ExecuteNonQueryAsync(
+                                new[] { document }.CreateUpdateFileObjectsQuery(),
+                                ct
+                            );
 
-                            if (hashValue is null)
-                            {
-                                document.Add(nameof(FileObjectEntity.Hash), hash);
-                            }
-                            else
-                            {
-                                document[nameof(FileObjectEntity.Hash)] = hash;
-                            }
-
-                            collection.Update(document);
-                            _logger.AddHashToFile(documentId, hash, id);
+                            _logger.AddHashToFile(document.Id, hash, id);
                         }
                     },
                     ct
