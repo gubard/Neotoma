@@ -199,6 +199,9 @@ public sealed class FileStorageAdoDbService
             }
         }
 
-        await command.ExecuteNonQueryAsync(entities.CreateInsertQuery(), ct);
+        if (entities.Length != 0)
+        {
+            await command.ExecuteNonQueryAsync(entities.CreateInsertQuery(), ct);
+        }
     }
 }
