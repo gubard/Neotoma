@@ -17,8 +17,8 @@ public sealed class FileStorageAdoDbService
         IFileStorageDbService,
         IFileStorageDbCache
 {
-    public FileStorageAdoDbService(IAdoDatabaseFactory factory, ILogger logger)
-        : base(factory, logger) { }
+    public FileStorageAdoDbService(IAdoDatabaseFactory factory, ILoggerFactory logger)
+        : base(factory, logger.CreateLogger<FileStorageAdoDbService>()) { }
 
     public override ConfiguredValueTaskAwaitable<Result<NeotomaGetResponse>> GetAsync(
         NeotomaGetRequest request,
