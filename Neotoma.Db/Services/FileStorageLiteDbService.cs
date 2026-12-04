@@ -7,7 +7,6 @@ using Neotoma.Contract.Models;
 using Neotoma.Contract.Services;
 using Nestor.Db.LiteDb.Services;
 using Nestor.Db.Models;
-using Nestor.Db.Services;
 using UltraLiteDB;
 
 namespace Neotoma.Db.Services;
@@ -28,7 +27,7 @@ public sealed class FileStorageLiteDbService
         _factoryOptions = factoryOptions;
     }
 
-    public override ConfiguredValueTaskAwaitable<NeotomaGetResponse> GetAsync(
+    public override ConfiguredValueTaskAwaitable<Result<NeotomaGetResponse>> GetAsync(
         NeotomaGetRequest request,
         CancellationToken ct
     )
@@ -183,7 +182,7 @@ public sealed class FileStorageLiteDbService
         item.Path = $"{dir}/{info.Name}";
     }
 
-    private async ValueTask<NeotomaGetResponse> GetCore(
+    private async ValueTask<Result<NeotomaGetResponse>> GetCore(
         NeotomaGetRequest request,
         CancellationToken ct
     )
