@@ -41,7 +41,7 @@ await WebApplication
     .CreateBuilder(args)
     .CreateAndRunZeusApp<
         IFileStorageService,
-        FileStorageLiteDbService,
+        FileStorageAdoDbService,
         NeotomaGetRequest,
         NeotomaPostRequest,
         NeotomaGetResponse,
