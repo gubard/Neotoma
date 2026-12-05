@@ -1,17 +1,18 @@
 using System.Collections.Frozen;
+using Nestor.Db.Models;
 
 namespace Neotoma.Contract.Helpers;
 
 public static class NeotomaMigration
 {
-    public static readonly FrozenDictionary<int, string> Migrations;
+    public static readonly FrozenDictionary<string, SqlQuery> Migrations;
 
     static NeotomaMigration()
     {
-        Migrations = new Dictionary<int, string>
+        Migrations = new Dictionary<string, SqlQuery>
         {
             {
-                19,
+                "0000_00_00_04_01",
                 @"CREATE TABLE IF NOT EXISTS FileObjects (
     Id   TEXT PRIMARY KEY NOT NULL,
     Path TEXT NOT NULL CHECK(length(Path) <= 1000),
