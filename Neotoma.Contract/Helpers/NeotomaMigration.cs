@@ -20,6 +20,10 @@ public static class NeotomaMigration
     Data BLOB NOT NULL
 );"
             },
+            {
+                "2026_12_07_00_00",
+                "ALTER TABLE FileObjects ADD COLUMN Hash TEXT NOT NULL DEFAULT '';"
+            },
         }.ToFrozenDictionary();
     }
 }

@@ -103,8 +103,8 @@ public sealed class FileStorageAdoDbService
                     var files = await command
                         .ReadFileObjectsAsync(
                             new(
-                                $"{FileObjectsExt.SelectQuery} WHERE Path = @Path",
-                                [new QueryParameter("@Path", dir + "/")]
+                                $"{FileObjectsExt.SelectQuery} WHERE Path LIKE @Path",
+                                [new QueryParameter("@Path", dir + "/%")]
                             ),
                             ct
                         )
@@ -154,7 +154,7 @@ public sealed class FileStorageAdoDbService
                 .ReadFileObjectsAsync(
                     new SqlQuery(
                         $"{FileObjectsExt.SelectIdsQuery} WHERE Path LIKE @Path;",
-                        new QueryParameter("@Path", $"%{patterns[0]}")
+                        new QueryParameter("@Path", $"{patterns[0]}%")
                     ),
                     ct
                 )
@@ -166,8 +166,8 @@ public sealed class FileStorageAdoDbService
         var items2 = await command
             .ReadFileObjectsAsync(
                 new SqlQuery(
-                    $"{FileObjectsExt.SelectIdsQuery} WHERE {patterns.Select(x => $"Path LIKE %{x}").JoinString(" OR ")};",
-                    patterns.Select((x, i) => new QueryParameter($"@Path{i}", $"%{x}")).ToArray()
+                    $"{FileObjectsExt.SelectIdsQuery} WHERE {patterns.Select(x => $"Path LIKE {x}%").JoinString(" OR ")};",
+                    patterns.Select((x, i) => new QueryParameter($"@Path{i}", $"{x}%")).ToArray()
                 ),
                 ct
             )
