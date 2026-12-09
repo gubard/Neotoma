@@ -13,9 +13,8 @@ using Nestor.Db.Models;
 using Zeus.Helpers;
 using Zeus.Services;
 
-DefaultBsonDocument.AddDefaultBsonDocument(
-    nameof(FileObjectEntity),
-    i => new FileObjectEntity { Id = i }.ToBsonDocument()
+DefaultBsonDocument.AddDefaultBsonDocument(nameof(FileObjectEntity), i =>
+    new FileObjectEntity { Id = i }.ToBsonDocument()
 );
 
 var migration = new Dictionary<string, SqlQuery>();
@@ -46,20 +45,17 @@ await WebApplication
         NeotomaPostRequest,
         NeotomaGetResponse,
         NeotomaPostResponse
-    >(
-        migration.ToFrozenDictionary(),
-        name,
-        builder =>
-            builder
-                .Services.AddSingleton(NeotomaJsonContext.Default.Options)
-                .AddTransient<IHashService<byte[], string>, BytesToStringHashService>()
-                .AddTransient<ITransformer<byte[], string>, BytesToBase64>()
-                .AddTransient<IHashService<byte[], byte[]>, Sha512HashService>()
-                .AddSingleton(_ => SHA512.Create())
-                .AddHostedService(sp => new CheckHashBackgroundService(
-                    sp.GetRequiredService<IStorageService>().GetDbDirectory().Combine(name),
-                    sp.GetRequiredService<GuidDatabaseFactory>(),
-                    sp.GetRequiredService<ILogger<CheckHashBackgroundService>>(),
-                    sp.GetRequiredService<IHashService<byte[], string>>()
-                ))
+    >(migration.ToFrozenDictionary(), name, builder =>
+        builder
+            .Services.AddSingleton(NeotomaJsonContext.Default.Options)
+            .AddTransient<IHashService<byte[], string>, BytesToStringHashService>()
+            .AddTransient<ITransformer<byte[], string>, BytesToBase64>()
+            .AddTransient<IHashService<byte[], byte[]>, Sha512HashService>()
+            .AddSingleton(_ => SHA512.Create())
+            .AddHostedService(sp => new CheckHashBackgroundService(
+                sp.GetRequiredService<IStorageService>().GetDbDirectory().Combine(name),
+                sp.GetRequiredService<GuidDatabaseFactory>(),
+                sp.GetRequiredService<ILogger<CheckHashBackgroundService>>(),
+                sp.GetRequiredService<IHashService<byte[], string>>()
+            ))
     );
