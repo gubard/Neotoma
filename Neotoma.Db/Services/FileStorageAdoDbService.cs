@@ -6,6 +6,7 @@ using Microsoft.Extensions.Logging;
 using Neotoma.Contract.Helpers;
 using Neotoma.Contract.Models;
 using Neotoma.Contract.Services;
+using Neotoma.Db.Helpers;
 using Nestor.Db.Helpers;
 using Nestor.Db.Models;
 using Nestor.Db.Services;
@@ -89,47 +90,65 @@ public sealed class FileStorageAdoDbService
 
                 if (request.IsGetAll)
                 {
-                    response.All = (
-                        await command
-                            .ReadFileObjectsAsync(FileObjectsExt.SelectQuery, ct)
-                            .ToArrayAsync()
-                    )
-                        .GroupBy(x => Path.GetDirectoryName(x.Path).ThrowIfNull())
-                        .ToDictionary(x => x.Key, x => x.Select(y => y.ToFileObject()).ToArray());
-                }
+                    Logger.StartGetAllFileObjects();
 
-                foreach (var dir in request.GetInfo)
-                {
-                    var files = await command
-                        .ReadFileObjectsAsync(
-                            new(
-                                $"{FileObjectsExt.SelectQuery} WHERE Path LIKE @Path",
-                                [new QueryParameter("@Path", dir + "/%")]
-                            ),
-                            ct
-                        )
+                    var fileObjects = await command
+                        .ReadFileObjectsAsync(FileObjectsExt.SelectQuery, ct)
                         .ToArrayAsync();
 
-                    response.Info[dir] = files.Select(x => x.ToFileObjectInfo()).ToArray();
+                    response.All = fileObjects
+                        .GroupBy(x => Path.GetDirectoryName(x.Path).ThrowIfNull())
+                        .ToDictionary(x => x.Key, x => x.Select(y => y.ToFileObject()).ToArray());
+
+                    Logger.EndGetAllFileObjects((uint)response.All.Count);
                 }
 
-                var dataDocuments = new List<FileObjectEntity>();
-
-                foreach (var id in request.GetData)
+                if (request.GetInfo.Length != 0)
                 {
-                    var document = await command.GetFileObjectsByIdAsync(id, ct);
+                    Logger.StartGetInfo(request.GetInfo);
 
-                    if (document is null)
+                    foreach (var dir in request.GetInfo)
                     {
-                        response.ValidationErrors.Add(new NotFoundValidationError(id.ToString()));
+                        var files = await command
+                            .ReadFileObjectsAsync(
+                                new(
+                                    $"{FileObjectsExt.SelectQuery} WHERE Path LIKE @Path",
+                                    [new QueryParameter("@Path", dir + "/%")]
+                                ),
+                                ct
+                            )
+                            .ToArrayAsync();
 
-                        continue;
+                        response.Info[dir] = files.Select(x => x.ToFileObjectInfo()).ToArray();
                     }
 
-                    dataDocuments.Add(document);
+                    Logger.EndGetInfo(request.GetInfo);
                 }
 
-                response.Data = dataDocuments.Select(x => x.ToFileObjectData()).ToArray();
+                if (request.GetData.Length != 0)
+                {
+                    Logger.StartGetData(request.GetData);
+                    var dataDocuments = new List<FileObjectEntity>();
+
+                    foreach (var id in request.GetData)
+                    {
+                        var document = await command.GetFileObjectsByIdAsync(id, ct);
+
+                        if (document is null)
+                        {
+                            response.ValidationErrors.Add(
+                                new NotFoundValidationError(id.ToString())
+                            );
+
+                            continue;
+                        }
+
+                        dataDocuments.Add(document);
+                    }
+
+                    response.Data = dataDocuments.Select(x => x.ToFileObjectData()).ToArray();
+                    Logger.EndGetData(request.GetData);
+                }
 
                 return response;
             },
